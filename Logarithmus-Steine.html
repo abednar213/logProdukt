@@ -1,0 +1,303 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Logarithmus-Steine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: Karopapier-Tafel. Oben der Zielbalken, darunter die Legeleiste mit Soll-Rahmen, unten die Steine im gleichen Maßstab. */
+:root {
+  --paper: #f4f7fb;
+  --grid: #e3eaf3;
+  --surface: #ffffff;
+  --ink: #14263f;
+  --muted: #52627a;
+  --line: #c3cfdf;
+  --target: #14263f;
+  --target-ink: #ffffff;
+  --stone: #2b7a85;
+  --stone-ink: #ffffff;
+  --stone-edge: #14606a;
+  --accent: #c4471f;
+  --ok: #1b7f47;
+  --tick: rgba(110, 125, 150, 0.35);
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1722; --grid: #172233; --surface: #162233; --ink: #e6edf7; --muted: #9aabc2;
+    --line: #2c3d55; --target: #c3d8f5; --target-ink: #0d1a2b; --stone: #3aa0ab; --stone-ink: #04222a;
+    --stone-edge: #7fd0d9; --accent: #ff8a5c; --ok: #4cc27f; --tick: rgba(150, 170, 200, 0.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1722; --grid: #172233; --surface: #162233; --ink: #e6edf7; --muted: #9aabc2;
+  --line: #2c3d55; --target: #c3d8f5; --target-ink: #0d1a2b; --stone: #3aa0ab; --stone-ink: #04222a;
+  --stone-edge: #7fd0d9; --accent: #ff8a5c; --ok: #4cc27f; --tick: rgba(150, 170, 200, 0.35);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-head); font-weight: 700; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+sub { font-size: 0.7em; line-height: 0; }
+
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.cap { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: 6px; }
+.cap:first-child { margin-top: 0; }
+.unit { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+.scale { position: relative; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.scale.grid::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(90deg, var(--tick) 1px, transparent 1px);
+  background-size: var(--unit, 10%) 100%;
+}
+.row { position: relative; height: 56px; display: flex; }
+.bar {
+  height: 100%; border-radius: 6px; background: var(--target); color: var(--target-ink);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-head); font-weight: 700; font-size: 1.1rem;
+}
+.ghost { position: absolute; left: 0; top: 0; height: 100%; border: 2px dashed var(--muted); border-radius: 6px; opacity: 0.7; }
+.placed { position: relative; display: flex; width: 100%; height: 100%; }
+
+.stone {
+  flex: 0 0 auto; height: 56px; padding: 0 2px; border: 0; border-radius: 6px;
+  background: var(--stone); color: var(--stone-ink); cursor: pointer; overflow: hidden;
+  font-family: var(--font-head); font-weight: 700; font-size: 0.85rem; line-height: 1.1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  transition: transform 0.12s ease;
+}
+.stone:hover { transform: translateY(-2px); }
+.stone:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.placed .stone { border-radius: 0; box-shadow: inset -2px 0 0 var(--surface), inset 0 -3px 0 rgba(0, 0, 0, 0.18); }
+.placed .stone:first-child { border-radius: 6px 0 0 6px; }
+.placed .stone:last-child { border-radius: 0 6px 6px 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18); }
+.placed .stone:only-child { border-radius: 6px; }
+.stone .lab span { display: inline-block; }
+.stone .val { font-family: var(--font-body); font-weight: 500; font-size: 0.7rem; opacity: 0.9; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tray { display: flex; flex-wrap: wrap; gap: 10px 8px; align-items: flex-start; }
+.ph { flex: 0 0 auto; height: 56px; border: 2px dashed var(--line); border-radius: 6px; }
+
+.status { margin: 0; min-height: 1.5em; font-weight: 500; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--accent); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.controls label { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 0.9rem; }
+select, button.btn {
+  font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer;
+}
+button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
+.spacer { flex: 1 1 0; }
+
+.result { background: var(--surface); border: 1px solid var(--ok); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.result p { margin: 0; }
+.eq { font-family: var(--font-head); font-weight: 500; font-size: clamp(1.1rem, 3.4vw, 1.5rem); overflow-wrap: anywhere; }
+.nums { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ask { font-weight: 600; }
+.rule { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.rule .gen { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .stone { transition: none; } }
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>Logarithmus-Steine</h1>
+    <p class="lede">Der Balken oben hat eine feste Breite. Lege zwei der Steine unten so aneinander, dass sie zusammen genau so breit sind. Die Breite eines Steins ist der Wert seines Logarithmus.</p>
+  </header>
+
+  <section class="board" aria-label="Spielfeld">
+    <div class="cap">Zielbreite <span class="unit" id="unitNote"></span></div>
+    <div class="scale" id="scale">
+      <div class="row"><div class="bar" id="target"></div></div>
+      <div class="row"><div class="ghost" id="ghost"></div><div class="placed" id="slot"></div></div>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="cap">Steine (gleicher Maßstab)</div>
+    <div class="tray" id="tray"></div>
+  </section>
+
+  <div class="controls">
+    <label for="mode">Aufgaben
+      <select id="mode">
+        <option value="powers">nur Potenzen der Basis</option>
+        <option value="free">beliebige ganze Zahlen</option>
+      </select>
+    </label>
+    <label for="base">Basis
+      <select id="base">
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="10">10</option>
+      </select>
+    </label>
+    <label for="nums"><input type="checkbox" id="nums"> Breiten als Zahl zeigen</label>
+    <span class="spacer"></span>
+    <button class="btn" id="solve" type="button">Lösung zeigen</button>
+    <button class="btn primary" id="again" type="button">Neue Aufgabe</button>
+  </div>
+
+  <section class="result" id="result" hidden aria-live="polite"></section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var base = 2, mode = 'powers', showNums = false, task = null, placed = [], revealed = false;
+  var lg = function (x) { return Math.log(x) / Math.log(base); };
+  var fmt = function (n) { return n.toLocaleString('de-DE', { maximumFractionDigits: 2 }); };
+  var rnd = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function sub() { return '<sub>' + base + '</sub>'; }
+  function lab(v) { return '<span>log' + sub() + '</span><span>(' + v.toLocaleString('de-DE') + ')</span>'; }
+  function plain(v) { return 'log' + sub() + '(' + v.toLocaleString('de-DE') + ')'; }
+
+  // genau ein Paar darf das Produkt N ergeben
+  function pairCount(vals, N) {
+    var c = 0;
+    for (var i = 0; i < vals.length; i++) for (var j = i + 1; j < vals.length; j++) if (vals[i] * vals[j] === N) c++;
+    return c;
+  }
+
+  function sample() {
+    for (var t = 0; t < 4000; t++) {
+      var a, b, pool = [], N, L, i;
+      if (mode === 'powers') {
+        L = base === 2 ? rnd(4, 6) : rnd(4, 5);
+        var p = rnd(1, L - 1), q = L - p;
+        if (p === q) continue;
+        a = Math.pow(base, p); b = Math.pow(base, q);
+        for (i = 1; i <= Math.floor(1.5 * L); i++) pool.push(Math.pow(base, i));
+      } else {
+        a = rnd(2, 9); b = rnd(2, 9);
+        if (a === b) continue;
+        for (i = 2; i <= 14; i++) pool.push(i);
+      }
+      N = a * b;
+      if (mode !== 'powers' && N > 60) continue;
+      L = lg(N);
+      pool = pool.filter(function (v) { return v !== a && v !== b && v !== N && lg(v) <= 1.5 * L; });
+      shuffle(pool);
+      var dec = pool.slice(0, 3);
+      if (dec.length < 3) continue;
+      var vals = [a, b].concat(dec);
+      if (pairCount(vals, N) !== 1) continue;
+      if (task && task.N === N && t < 3000) continue;
+      var order = shuffle(vals.map(function (v, k) { return { id: k, v: v, w: lg(v) }; }));
+      return { N: N, L: L, S: 1.6 * L, stones: order, ans: [a, b] };
+    }
+    return null;
+  }
+
+  function byId(id) { return task.stones.filter(function (s) { return s.id === id; })[0]; }
+  function pct(w) { return (w / task.S * 100) + '%'; }
+
+  function stoneBtn(s, where) {
+    var el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'stone';
+    el.style.width = pct(s.w);
+    el.setAttribute('aria-label', 'Stein log zur Basis ' + base + ' von ' + s.v + (where === 'slot' ? ', zurück legen' : ', anlegen'));
+    el.innerHTML = '<div class="lab">' + lab(s.v) + '</div>' + (showNums ? '<div class="val">' + fmt(s.w) + '</div>' : '');
+    el.addEventListener('click', function () { toggle(s.id); });
+    return el;
+  }
+
+  function toggle(id) {
+    var at = placed.indexOf(id);
+    if (at >= 0) placed.splice(at, 1);
+    else { if (placed.length >= 2) placed.shift(); placed.push(id); }
+    render();
+  }
+
+  function render() {
+    var scale = $('scale');
+    scale.classList.toggle('grid', mode === 'powers');
+    scale.style.setProperty('--unit', (100 / task.S) + '%');
+    $('unitNote').textContent = mode === 'powers' ? '(ein Strich = 1 Einheit, also log' + base + '(' + base + '))' : '';
+    $('unitNote').innerHTML = mode === 'powers' ? '(Ein Teilstrich entspricht der Breite 1 = ' + plain(base) + ')' : '';
+
+    var tg = $('target');
+    tg.style.width = pct(task.L);
+    tg.innerHTML = plain(task.N) + (showNums ? '&nbsp;<span style="font-weight:500;font-size:0.8rem">= ' + fmt(task.L) + '</span>' : '');
+    $('ghost').style.width = pct(task.L);
+
+    var tray = $('tray'); tray.innerHTML = '';
+    task.stones.forEach(function (s) {
+      if (placed.indexOf(s.id) >= 0) {
+        var ph = document.createElement('div'); ph.className = 'ph'; ph.style.width = pct(s.w); tray.appendChild(ph);
+      } else tray.appendChild(stoneBtn(s, 'tray'));
+    });
+    var slot = $('slot'); slot.innerHTML = '';
+    placed.forEach(function (id) { slot.appendChild(stoneBtn(byId(id), 'slot')); });
+
+    var st = $('status'), res = $('result');
+    st.className = 'status';
+    var solved = false;
+    if (placed.length === 0) st.textContent = 'Tippe zwei Steine an, die zusammen genau so breit sind wie der Balken.';
+    else if (placed.length === 1) st.textContent = 'Ein zweiter Stein fehlt noch.';
+    else {
+      var sum = byId(placed[0]).w + byId(placed[1]).w, diff = sum - task.L;
+      if (Math.abs(diff) < 1e-9) { solved = true; st.textContent = 'Passt genau!'; st.className = 'status ok'; }
+      else if (diff < 0) { st.textContent = 'Zu kurz. Hier bleibt eine Lücke.' + (showNums ? ' (' + fmt(sum) + ' statt ' + fmt(task.L) + ')' : ''); st.className = 'status bad'; }
+      else { st.textContent = 'Zu lang. Die Steine ragen über den Rahmen hinaus.' + (showNums ? ' (' + fmt(sum) + ' statt ' + fmt(task.L) + ')' : ''); st.className = 'status bad'; }
+    }
+    if (solved) showResult(); else { res.hidden = true; res.innerHTML = ''; revealed = false; }
+  }
+
+  function showResult() {
+    var s1 = byId(placed[0]), s2 = byId(placed[1]);
+    var exact = mode === 'powers';
+    var html = '';
+    html += '<p class="eq">' + plain(s1.v) + ' + ' + plain(s2.v) + ' = ' + plain(task.N) + '</p>';
+    html += '<p class="nums">Breiten: ' + (exact ? '' : 'ca. ') + fmt(s1.w) + ' + ' + fmt(s2.w) + ' = ' + fmt(task.L) + '</p>';
+    html += '<p class="ask">Wie hängen die Zahlen ' + s1.v + ', ' + s2.v + ' und ' + task.N + ' zusammen?</p>';
+    html += '<div><button class="btn" id="reveal" type="button">Antwort zeigen</button></div>';
+    html += '<div class="rule" id="rule" hidden>' +
+      '<p>' + s1.v + ' &middot; ' + s2.v + ' = ' + task.N + ', also</p>' +
+      '<p class="eq">log' + sub() + '(' + s1.v + ' &middot; ' + s2.v + ') = ' + plain(s1.v) + ' + ' + plain(s2.v) + '</p>' +
+      '<p class="gen">Allgemein: log<sub>b</sub>(x &middot; y) = log<sub>b</sub>(x) + log<sub>b</sub>(y)</p></div>';
+    var res = $('result'); res.innerHTML = html; res.hidden = false;
+    $('reveal').addEventListener('click', function () { $('rule').hidden = false; this.hidden = true; revealed = true; });
+  }
+
+  function newTask() {
+    var t = sample();
+    if (!t) return;
+    task = t; placed = []; revealed = false; render();
+  }
+
+  $('mode').addEventListener('change', function () { mode = this.value; newTask(); });
+  $('base').addEventListener('change', function () { base = parseInt(this.value, 10); newTask(); });
+  $('nums').addEventListener('change', function () { showNums = this.checked; render(); });
+  $('again').addEventListener('click', newTask);
+  $('solve').addEventListener('click', function () {
+    var vs = task.ans;
+    placed = task.stones.filter(function (s) { return vs.indexOf(s.v) >= 0; }).map(function (s) { return s.id; });
+    render();
+  });
+  // TEST-HOOK
+  newTask();
+})();
+</script>
+
+</body></html>
